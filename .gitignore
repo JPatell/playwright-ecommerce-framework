@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Test Results
+test-results/
+playwright-report/
+allure-results/
+allure-report/
+coverage/
+
+# Playwright
+playwright/.cache/
+playwright/.auth/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build
+dist/
+build/
+
+# Misc
+*.tgz
+.cache/
+tmp/
+temp/
+
+# Docker
+.docker/
+
+# package-lock.json
+# yarn.lock

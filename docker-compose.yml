@@ -1,0 +1,146 @@
+version: '3.8'
+
+services:
+  # Run all tests in all browsers
+  test-all:
+    build:
+      context: .
+      target: test-runner
+    volumes:
+      - ./test-results:/app/test-results
+      - ./playwright-report:/app/playwright-report
+      - ./allure-results:/app/allure-results
+      - ./allure-report:/app/allure-report
+    environment:
+      - CI=true
+      - BASE_URL=${BASE_URL:-https://www.saucedemo.com}
+    command: >
+      sh -c "npx playwright test && 
+             npx allure generate allure-results --clean -o allure-report || true"
+
+  # Run only smoke tests
+  test-smoke:
+    build:
+      context: .
+      target: smoke-tests
+    volumes:
+      - ./test-results:/app/test-results
+      - ./playwright-report:/app/playwright-report
+    environment:
+      - CI=true
+      - BASE_URL=${BASE_URL:-https://www.saucedemo.com}
+
+  # Run regression tests
+  test-regression:
+    build:
+      context: .
+      target: regression-tests
+    volumes:
+      - ./test-results:/app/test-results
+      - ./playwright-report:/app/playwright-report
+    environment:
+      - CI=true
+      - BASE_URL=${BASE_URL:-https://www.saucedemo.com}
+
+  # Run visual regression tests
+  test-visual:
+    build:
+      context: .
+      target: visual-tests
+    volumes:
+      - ./test-results:/app/test-results
+      - ./playwright-report:/app/playwright-report
+      - ./tests/visual/visual-regression.spec.js-snapshots:/app/tests/visual/visual-regression.spec.js-snapshots
+    environment:
+      - CI=true
+      - BASE_URL=${BASE_URL:-https://www.saucedemo.com}
+    command: npx playwright test tests/visual/ --update-snapshots
+
+  # Run API tests
+  test-api:
+    build:
+      context: .
+      target: api-tests
+    volumes:
+      - ./test-results:/app/test-results
+      - ./playwright-report:/app/playwright-report
+    environment:
+      - CI=true
+
+  # Run tests in Chrome only
+  test-chrome:
+    build:
+      context: .
+      target: test-runner
+    volumes:
+      - ./test-results:/app/test-results
+      - ./playwright-report:/app/playwright-report
+    environment:
+      - CI=true
+      - BASE_URL=${BASE_URL:-https://www.saucedemo.com}
+    command: npx playwright test --project=chromium
+
+  # Run tests in Firefox only
+  test-firefox:
+    build:
+      context: .
+      target: test-runner
+    volumes:
+      - ./test-results:/app/test-results
+      - ./playwright-report:/app/playwright-report
+    environment:
+      - CI=true
+      - BASE_URL=${BASE_URL:-https://www.saucedemo.com}
+    command: npx playwright test --project=firefox
+
+  # Run tests in WebKit only
+  test-webkit:
+    build:
+      context: .
+      target: test-runner
+    volumes:
+      - ./test-results:/app/test-results
+      - ./playwright-report:/app/playwright-report
+    environment:
+      - CI=true
+      - BASE_URL=${BASE_URL:-https://www.saucedemo.com}
+    command: npx playwright test --project=webkit
+
+  # Development container for interactive use
+  dev:
+    build:
+      context: .
+      target: development
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - BASE_URL=${BASE_URL:-https://www.saucedemo.com}
+    stdin_open: true
+    tty: true
+
+  # Allure report server
+  allure-serve:
+    image: frankescobar/allure-docker-service:latest
+    ports:
+      - "5050:5050"
+    volumes:
+      - ./allure-results:/app/allure-results
+      - ./allure-report:/app/default-reports
+    environment:
+      - CHECK_RESULTS_EVERY_SECONDS=3
+      - KEEP_HISTORY=1
+
+  # Simple HTTP server for Playwright reports
+  report-server:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./playwright-report:/usr/share/nginx/html:ro
+    depends_on:
+      - test-all
+
+networks:
+  default:
+    name: playwright-tests
